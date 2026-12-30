@@ -4,6 +4,8 @@ They prove that our code behaves correctly around the API call. They cannot prov
 that the real API works, that the key is valid, or that answers are any good.
 """
 
+from types import SimpleNamespace
+
 import pytest
 from openai import OpenAIError
 
@@ -15,6 +17,7 @@ class FakeOpenAI:
 
     # Every request is saved here, so a test can check exactly what was sent.
     calls: list[dict] = []
+    status = "completed"
 
     def __init__(self):
         # Our code calls client.responses.create(...). Pointing `responses` back at
@@ -24,8 +27,12 @@ class FakeOpenAI:
     def create(self, **kwargs):
         # **kwargs collects the named arguments (model, input) into a dictionary.
         FakeOpenAI.calls.append(kwargs)
-        # Build a tiny object with one attribute, output_text: all that ask() reads.
-        return type("FakeResponse", (), {"output_text": "Paris"})()
+        # A small object with just the attributes that our code reads.
+        return SimpleNamespace(
+            output_text="Paris",
+            status=FakeOpenAI.status,
+            usage=SimpleNamespace(input_tokens=10, output_tokens=20),
+        )
 
 
 # A fixture is setup that pytest runs before each test that names it as an argument.
@@ -46,7 +53,13 @@ def test_returns_the_generated_text(fake_client):
 def test_sends_the_question_and_default_model(fake_client):
     llm.ask("Capital of France?")
     # Comparing the whole list also proves that exactly one request was made.
-    assert fake_client.calls == [{"model": llm.DEFAULT_MODEL, "input": "Capital of France?"}]
+    assert fake_client.calls == [
+        {
+            "model": llm.DEFAULT_MODEL,
+            "input": "Capital of France?",
+            "max_output_tokens": llm.MAX_OUTPUT_TOKENS,
+        }
+    ]
 
 
 def test_model_comes_from_the_environment(fake_client, monkeypatch):
@@ -68,6 +81,24 @@ def test_blank_question_is_rejected_before_any_call(fake_client):
         llm.ask("   ")
     # Nothing was sent, so a blank question costs nothing.
     assert fake_client.calls == []
+
+
+def test_question_over_the_budget_is_rejected_before_any_call(fake_client):
+    with pytest.raises(ValueError):
+        llm.ask("word " * 10_000)
+    assert fake_client.calls == []
+
+
+def test_terminal_demo_shows_usage_and_warns_when_cut_off(fake_client, monkeypatch, capsys):
+    monkeypatch.setattr(fake_client, "status", "incomplete")
+    # Pretend the user typed: python -m knowledge_assistant.llm What is SQL?
+    monkeypatch.setattr("sys.argv", ["llm", "What", "is", "SQL?"])
+    llm.main()
+    # capsys holds everything that was printed.
+    printed = capsys.readouterr().out
+    assert "Paris" in printed
+    assert "cut off" in printed
+    assert "10 actual" in printed
 
 
 def test_missing_api_key_raises_without_a_network_call(monkeypatch):
