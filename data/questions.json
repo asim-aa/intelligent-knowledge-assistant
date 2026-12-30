@@ -1,0 +1,11 @@
+[
+  {"question": "I can't get into my account", "expected": "Forgotten password"},
+  {"question": "My parcel turned up smashed", "expected": "Damaged items"},
+  {"question": "Can I send something back after six weeks?", "expected": "Late returns"},
+  {"question": "When will I get my money back?", "expected": "Refund timing"},
+  {"question": "I moved house, where do I tell you?", "expected": "Changing your address"},
+  {"question": "Do you post to France?", "expected": "International shipping"},
+  {"question": "What is the fastest way to get my order?", "expected": "Express delivery"},
+  {"question": "Who will win the election?", "expected": null},
+  {"question": "How do I bake sourdough bread?", "expected": null}
+]

@@ -152,8 +152,9 @@ The smoke test passed, then later failed with
 
 ## Connect
 
-The same foundation carries each later capability. Of the rows below, only the OpenAI client
-exists so far ([Phase 1](PHASE_01_LLM_FUNDAMENTALS.md)). The rest is planned.
+The same foundation carries each later capability. Of the rows below, the OpenAI clients
+([Phase 1](PHASE_01_LLM_FUNDAMENTALS.md)) and the store ([Phase 2](PHASE_02_SEMANTIC_SEARCH.md)) exist
+so far. The rest is planned.
 
 | Future module | How the foundation supports it |
 |---|---|

@@ -25,11 +25,11 @@ understand them.
 
 | | Completed | Planned |
 |---|---|---|
-| **Application** | `ask()`: one question in, one model answer out, from the terminal | Everything else in this guide |
-| **Phases** | Phase 0 built. Phase 1 started: LLM API integration | The rest of Phase 1, and Phases 2 to 8 |
-| **The 23 concepts** | None yet | All 23 |
-| **Engineering** | Git, uv, pytest with 7 tests | PostgreSQL, Text-to-SQL, MLflow, FastAPI, Docker, GitHub Actions, deployment |
-| **Knowledge checks** | None yet | Phase 0 (5 questions) and Phase 1.1 (3 questions) are pending |
+| **Application** | `ask()` answers a question, with token limits and cost. `search` finds passages by meaning. Both run from the terminal | Everything else in this guide |
+| **Phases** | Phases 0, 1 and 2 built | Phases 3 to 8 |
+| **The 23 concepts** | 1 to 5 built, knowledge checks pending | 6 to 23 |
+| **Engineering** | Git, uv, pytest with 26 tests, PostgreSQL with pgvector (optional) | Text-to-SQL, MLflow, FastAPI, Docker, GitHub Actions, deployment |
+| **Knowledge checks** | None yet | Phase 0 (5 questions), Phase 1 (9) and Phase 2 (5) are pending |
 
 Calling an LLM API is not one of the 23 concepts. It is the step all of them stand on.
 
@@ -79,7 +79,7 @@ flowchart TB
         CHUNK["Chunking<br/>Phase 3"]
         EMB["Embeddings<br/>Phase 2"]
         VDB[("Vector store<br/>SQLite, then pgvector<br/>Phase 2")]
-        SEARCH["Semantic and hybrid search,<br/>reranking<br/>Phases 2 and 3"]
+        SEARCH["Semantic search, Phase 2<br/>(hybrid and reranking<br/>planned for Phase 3)"]
     end
 
     subgraph ANALYTICS["Analytics: structured data"]
@@ -96,6 +96,7 @@ flowchart TB
     end
 
     U ==>|"works today"| LLM
+    U ==>|"works today"| SEARCH
     U -.-> API
     API -.-> GIN
     GIN -.-> AGENT
@@ -109,8 +110,8 @@ flowchart TB
 
     DOCS -.-> CHUNK
     CHUNK -.-> EMB
-    EMB -.-> VDB
-    SEARCH -.-> VDB
+    EMB ==> VDB
+    SEARCH ==> VDB
     SQLTOOL -.-> PG
 
     SERVICE -.->|"traces"| OBS
@@ -119,8 +120,8 @@ flowchart TB
 
     classDef built fill:#d5f0dc,stroke:#2e7d4f,stroke-width:3px,color:#12351f
     classDef planned fill:#f2f2f2,stroke:#8a8a8a,stroke-dasharray:5 4,color:#333333
-    class U,LLM built
-    class API,GIN,AGENT,MEM,GOUT,DOCS,CHUNK,EMB,VDB,SEARCH,SQLTOOL,PG,MCP,EVAL,OBS,OPS planned
+    class U,LLM,EMB,VDB,SEARCH built
+    class API,GIN,AGENT,MEM,GOUT,DOCS,CHUNK,SQLTOOL,PG,MCP,EVAL,OBS,OPS planned
 ```
 
 **Reading it.** There are two routes to an answer. The **knowledge** route finds relevant
@@ -134,8 +135,8 @@ Each phase leaves a working application that can do one more thing.
 | Phase | Study guide | Concepts | What the application can do afterwards | Status |
 |---|---|---|---|---|
 | 0 Engineering foundations | [`PHASE_00`](lessons/PHASE_00_ENGINEERING_FOUNDATIONS.md) | Git, uv, pytest | Install and test itself reliably | **Built** |
-| 1 LLM fundamentals | [`PHASE_01`](lessons/PHASE_01_LLM_FUNDAMENTALS.md) | LLM API, 1 Tokens, 2 Context windows | Answer from the model's general knowledge, and know the size and cost of each call | **In progress** |
-| 2 Semantic search | `PHASE_02_SEMANTIC_SEARCH.md` | 3 Embeddings, 4 Vector databases, 5 Semantic search | Find text by meaning | Planned |
+| 1 LLM fundamentals | [`PHASE_01`](lessons/PHASE_01_LLM_FUNDAMENTALS.md) | LLM API, 1 Tokens, 2 Context windows | Answer from the model's general knowledge, and know the size and cost of each call | **Built** |
+| 2 Semantic search | [`PHASE_02`](lessons/PHASE_02_SEMANTIC_SEARCH.md) | 3 Embeddings, 4 Vector databases, 5 Semantic search | Find text by meaning | **Built** |
 | 3 RAG | `PHASE_03_RAG.md` | 6 Chunking, 7 RAG, 8 Hybrid search, 9 Reranking | Answer from your documents, with sources, over HTTP | Planned |
 | 4 Database tools | `PHASE_04_DATABASE_TOOLS.md` | 11 Structured outputs, 12 Function calling | Answer number questions with safe SQL | Planned |
 | 5 AI agents | `PHASE_05_AI_AGENTS.md` | 10 Loop engineering, 13 AI agents, 14 Agentic workflows, 15 LangGraph, 16 LangChain, 17 MCP, 18 Agent memory | Choose its own steps, combine sources and remember the conversation | Planned |
@@ -185,19 +186,19 @@ An assistant saying "it works" is a claim. A test result or a run you saw yourse
 
 ## The 23 concepts
 
-All 23 are **planned** in this application. Technology choices are our current intention, and may
+Concepts 1 to 5 are **built**. The rest are **planned**. Technology choices are our current intention, and may
 change when we reach the phase. "Verify" has two halves: your **understanding**, and the
 **implementation**.
 
 ### 1. Tokens
 
-*Phase 1 · Planned*
+*Phase 1 · Built, knowledge check pending*
 
 - **What it is.** The pieces of text a model reads and writes: a word, part of a word, or
   punctuation. Each piece has a number. A long or unusual word can be several tokens.
 - **Why it matters.** Models charge by the token and have limits counted in tokens, not words.
-- **How we plan to implement it.** Show the token count of each `ask()` call from the usage data in
-  the API response, then estimate the count and cost *before* sending.
+- **How we implemented it.** Show the token count of each `ask()` call from the usage data in
+  the API response, and estimate the count *before* sending.
 - **Technologies.** OpenAI response usage data, and `tiktoken` (OpenAI's tokenizer library).
 - **Connects to.** *Builds on* the LLM API call. *Leads to* context windows (2) and chunking (6),
   which are both budgets measured in tokens.
@@ -208,13 +209,13 @@ change when we reach the phase. "Verify" has two halves: your **understanding**,
 
 ### 2. Context windows
 
-*Phase 1 · Planned*
+*Phase 1 · Built, knowledge check pending*
 
 - **What it is.** The most tokens a model can handle in one call. Instructions, question, supplied
   text and the answer all share it.
 - **Why it matters.** Text that does not fit is rejected or lost. Even text that does fit costs
   money, and too much of it can bury the important part.
-- **How we plan to implement it.** Add a check that measures a prompt against a token budget, keeps
+- **How we implemented it.** Add a check that measures a prompt against a token budget, keeps
   room for the answer, and gives a clear error when it will not fit.
 - **Technologies.** `tiktoken`, and the API's output limit and "incomplete answer" status.
 - **Connects to.** *Builds on* tokens (1). *Leads to* chunking (6), RAG (7) and agent memory (18),
@@ -225,15 +226,16 @@ change when we reach the phase. "Verify" has two halves: your **understanding**,
 
 ### 3. Embeddings
 
-*Phase 2 · Planned*
+*Phase 2 · Built, knowledge check pending*
 
 - **What it is.** A list of numbers that represents the meaning of a text. Texts with similar
   meanings get similar lists.
 - **Why it matters.** "Cannot log in" and "password problem" share no words. Embeddings let a
   program see that they are related.
-- **How we plan to implement it.** Add an `embed()` function beside `ask()`, embed a small set of
-  texts, and store each vector with its text and the name of the model that made it.
-- **Technologies.** OpenAI `text-embedding-3-small`, NumPy and SQLite. Ollama models later.
+- **How we implemented it.** Add an `embed()` function beside `ask()`, embed a small set of
+  texts, and store each vector with its text. Indexing always replaces every row, so vectors from two
+  models never mix.
+- **Technologies.** OpenAI `text-embedding-3-small`, plain Python and SQLite. Ollama models later.
 - **Connects to.** *Builds on* tokens (1), since embedding models also have input limits. *Leads to*
   vector databases (4) and semantic search (5).
 - **Skills you will develop.** Turning text into comparable data, and knowing when to re-embed.
@@ -243,12 +245,12 @@ change when we reach the phase. "Verify" has two halves: your **understanding**,
 
 ### 4. Vector databases
 
-*Phase 2 · Planned*
+*Phase 2 · Built, knowledge check pending*
 
 - **What it is.** Storage that can find the vectors closest to a given vector, quickly.
 - **Why it matters.** Comparing a question with every stored vector is fine for hundreds of rows
   and slow for millions. An index avoids checking them all.
-- **How we plan to implement it.** Start with vectors in SQLite and compare against every row. Then
+- **How we implemented it.** Start with vectors in SQLite and compare against every row. Then
   move the same data to PostgreSQL with pgvector and measure both.
 - **Technologies.** SQLite first, then PostgreSQL with pgvector.
 - **Connects to.** *Builds on* embeddings (3). *Leads to* semantic search (5) and hybrid search (8),
@@ -260,15 +262,15 @@ change when we reach the phase. "Verify" has two halves: your **understanding**,
 
 ### 5. Semantic search
 
-*Phase 2 · Planned*
+*Phase 2 · Built, knowledge check pending*
 
 - **What it is.** Finding text by meaning: embed the question, compare it with the stored vectors,
   and return the closest matches.
 - **Why it matters.** It decides what the model gets to see. If the right passage is not found, no
   prompt can fix the answer.
-- **How we plan to implement it.** Write cosine similarity by hand, return the top results with
+- **How we implemented it.** Write cosine similarity by hand, return the top results with
   their scores, and add a minimum score so unrelated questions can return nothing.
-- **Technologies.** NumPy, then pgvector's distance operators.
+- **Technologies.** Plain Python, then pgvector's distance operators.
 - **Connects to.** *Builds on* embeddings (3) and vector databases (4). *Leads to* RAG (7), hybrid
   search (8) and reranking (9).
 - **Skills you will develop.** Building and judging a search, and choosing a cut-off from evidence.
@@ -595,7 +597,7 @@ These are not among the 23 concepts, but the application needs them.
 |---|---|---|---|---|
 | **Git** | Version history for files | Undo mistakes, and see what changed and why | 0 | **In use** |
 | **Pytest** | Runs automated tests | Catch broken code in seconds, for free | 0 | **In use** |
-| **PostgreSQL** | A full database server | Holds vectors, keyword search and analytics data in one place | 2, then 4 | Planned |
+| **PostgreSQL** | A full database server | Holds vectors, keyword search and analytics data in one place | 2, then 4 | **In use** (optional) for search |
 | **FastAPI** | Python library for web APIs | Lets other programs use the assistant | 3 | Planned |
 | **Safe Text-to-SQL** | Turns a question into a checked, read-only query | Exact answers to "how many" questions, which RAG does badly | 4 | Planned |
 | **MLflow** | Records experiments and traces | Compare versions, and see inside a request | 6, then 7 | Planned |
@@ -632,7 +634,7 @@ brings those four habits together in one application.
 
 | Decision | Needed by | Current thinking |
 |---|---|---|
-| Which documents and which dataset to use | Phase 2 | Not chosen. Must be safe to send to OpenAI |
+| Which real documents and dataset to use | Phase 3 | Phase 2 uses 15 invented shop policies. Real ones must be safe to send to OpenAI |
 | When to add Ollama as a second model provider | After the OpenAI version works | Agreed for later, with no phase fixed |
 | Which reranker to use | Phase 3 | Decide from measurements |
 | Where to deploy | Phase 8 | Not chosen |

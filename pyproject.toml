@@ -5,6 +5,7 @@ description = "Intelligent Knowledge & Analytics Assistant: a learning project."
 requires-python = ">=3.12"
 dependencies = [
     "openai>=3.76.1",
+    "psycopg[binary]>=3.3.11",
     "tiktoken>=0.14.0",
 ]
 
