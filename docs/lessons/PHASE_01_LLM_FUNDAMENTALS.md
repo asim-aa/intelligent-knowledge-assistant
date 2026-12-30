@@ -57,78 +57,17 @@ sequenceDiagram
     Code-->>You: generated text
 ```
 
-#### The code: `src/knowledge_assistant/llm.py`
+#### The code
 
-```python
-import os
-import sys
+Read [`src/knowledge_assistant/llm.py`](../../src/knowledge_assistant/llm.py). Its comments
+explain each step. In short, `ask()` does four things:
 
-from openai import OpenAI, OpenAIError
-```
-Lines 1-2 import standard-library modules: `os` reads environment variables, `sys`
-reads command-line arguments. Line 3 imports the OpenAI client and its base error class.
+1. **Checks the question**, so a blank one never costs money.
+2. **Picks the model:** the argument, then `OPENAI_MODEL`, then the default.
+3. **Sends the request.** This is the only step that uses the network and costs money.
+4. **Returns the text** from the response.
 
-```python
-DEFAULT_MODEL = "gpt-4.1-mini"
-```
-The model used when nothing else is chosen. A named constant keeps it in one place.
-
-```python
-def ask(question: str, model: str | None = None) -> str:
-```
-One function. It takes the question and an optional model name, and returns text.
-
-```python
-    if not question.strip():
-        raise ValueError("question must not be empty")
-```
-Rejects blank input before spending money. `strip()` removes spaces, so `"   "` counts as empty.
-
-```python
-    model = model or os.environ.get("OPENAI_MODEL") or DEFAULT_MODEL
-```
-**Configurable model.** The first available value wins: the argument, then the
-`OPENAI_MODEL` environment variable, then the default. `or` skips empty values.
-
-```python
-    client = OpenAI()  # Reads OPENAI_API_KEY from the environment.
-```
-Creates the client. With no arguments, the SDK looks up `OPENAI_API_KEY` itself, so the
-key never appears in our code. If it is missing, this line raises `OpenAIError` and
-nothing is sent. The client is made inside the function, not at import time, so
-importing the module needs no key.
-
-```python
-    response = client.responses.create(model=model, input=question)
-```
-**The API call.** This is the only line that goes over the network, and the only one that
-costs money. `input` is the prompt.
-
-```python
-    return response.output_text
-```
-The response object holds much metadata. `output_text` is the generated text as a string.
-
-```python
-def main() -> None:
-    question = " ".join(sys.argv[1:]) or input("Question: ")
-```
-The terminal demo. Words typed after the command become the question. With none, it asks.
-
-```python
-    try:
-        print(ask(question))
-    except (ValueError, OpenAIError) as error:
-        sys.exit(f"Error: {error}")
-```
-Prints the answer. Known failures (blank question, missing key, rejected request) become a
-one-line message instead of a long traceback.
-
-```python
-if __name__ == "__main__":
-    main()
-```
-Runs `main()` only when the file is started directly, not when another module imports it.
+`main()` is a small terminal demo around `ask()`.
 
 #### API keys, safely
 
@@ -141,44 +80,15 @@ Runs `main()` only when the file is started directly, not when another module im
 `uv run --env-file .env ...` loads `.env` into the environment for that one command.
 No extra library is needed.
 
-#### The tests: `tests/test_llm.py`
+#### The tests
 
-The tests replace `OpenAI` with `FakeOpenAI`, a class that records what it was given and
-returns `"Paris"`. They check that the text is returned, that the question and default
-model are sent, that the environment and argument choose the model (argument wins), that a
-blank question is rejected before any call, and that a missing key raises `OpenAIError`.
-None of them touch the network, so they are free and fast.
+Read [`tests/test_llm.py`](../../tests/test_llm.py). The tests swap the real OpenAI client for a
+fake one that records each request and always answers `"Paris"`. They are free, fast and
+repeatable, and they check that:
 
-The fake, explained:
-
-```python
-class FakeOpenAI:
-    calls: list[dict] = []
-
-    def __init__(self):
-        self.responses = self
-
-    def create(self, **kwargs):
-        FakeOpenAI.calls.append(kwargs)
-        return type("FakeResponse", (), {"output_text": "Paris"})()
-```
-- `calls` is a list that remembers every request, so a test can check what was sent.
-- `self.responses = self` lets `client.responses.create(...)` work, because our code calls
-  `create` through `.responses`.
-- `**kwargs` collects the named arguments (`model`, `input`) into a dictionary.
-- The last line builds a tiny object with one attribute, `output_text`, which is all `ask()` reads.
-
-```python
-@pytest.fixture
-def fake_client(monkeypatch):
-    FakeOpenAI.calls = []
-    monkeypatch.setattr(llm, "OpenAI", FakeOpenAI)
-    monkeypatch.delenv("OPENAI_MODEL", raising=False)
-    return FakeOpenAI
-```
-- A **fixture** is setup that pytest runs before each test that names it as an argument.
-- `monkeypatch.setattr` swaps the real client for the fake, and undoes the swap after the test.
-- `delenv` removes `OPENAI_MODEL`, so your own settings cannot change the test results.
+- the question and the right model are sent, and the text comes back
+- a blank question is rejected before any call
+- a missing key raises an error
 
 ### Simple examples
 
@@ -191,15 +101,8 @@ An API key is a unique code used to identify and authenticate a user or applicat
 
 Your wording may differ, because the model generates a new answer each time.
 
-**2. From Python.** This is how later modules will use it. Save it as a file and run it with
-`uv run --env-file .env python <file>`. Each call is a paid call:
-
-```python
-from knowledge_assistant.llm import ask
-
-print(ask("What is SQL?"))                         # default model
-print(ask("What is SQL?", model="another-model"))  # model chosen for this call only
-```
+**2. From Python.** Later modules will import the function and call it, for example
+`ask("What is SQL?")`. Pass `model="..."` to choose a different model for one call.
 
 **3. Which model is used?**
 

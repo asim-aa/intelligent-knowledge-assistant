@@ -108,22 +108,10 @@ flowchart LR
     TESTS -.->|import and check| SRC
 ```
 
-### The smoke test, line by line
+### The smoke test
 
-```python
-import knowledge_assistant
-
-
-def test_package_imports():
-    assert knowledge_assistant.__version__ == "0.1.0"
-```
-
-1. `import knowledge_assistant`: asks Python to find and load the package. If the package
-   is not installed in the environment, or its folder is broken, the test errors here.
-2. Blank lines: a style convention only.
-3. `def test_package_imports():`: pytest collects functions whose names start with `test_`.
-4. `assert knowledge_assistant.__version__ == "0.1.0"`: reads a value defined in
-   `__init__.py` and fails if it differs.
+The code is in [`tests/test_smoke.py`](../../tests/test_smoke.py), explained by its comments.
+It imports the package and checks its version number.
 
 **What this proves:** the package is installed and importable, and the environment is wired
 correctly. **What it does not prove:** that any AI, retrieval or model call works. There was

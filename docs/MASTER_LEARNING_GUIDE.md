@@ -158,7 +158,7 @@ examples.
 |---|---|---|
 | **What** | What is this, in plain words? | A short definition and an example |
 | **Why** | What goes wrong without it? | The problem it solves |
-| **How** | What happens step by step? | A diagram or explained code |
+| **How** | What happens step by step? | A diagram and a short summary. Code is explained by comments in the code files, not copied into the guide |
 | **Connect** | Where does it fit in our application? | Links to the concepts before and after |
 | **Implement** | Can we build the smallest useful version? | Working code in `src/` |
 | **Test** | How do we know it works? | Automated tests, and a real run |
