@@ -3,7 +3,9 @@ name = "knowledge-assistant"
 version = "0.1.0"
 description = "Intelligent Knowledge & Analytics Assistant: a learning project."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "openai>=3.76.1",
+]
 
 [dependency-groups]
 dev = ["pytest>=8"]
