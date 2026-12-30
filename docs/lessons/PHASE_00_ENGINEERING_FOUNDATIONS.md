@@ -1,6 +1,13 @@
-# Lesson 00: Engineering Foundations
+# Phase 0: Engineering Foundations
 
-No AI is built in this lesson. It sets up the ground that every later module stands on.
+> **Status: built.** Knowledge check: **pending**.
+> Guide to the whole journey: [MASTER_LEARNING_GUIDE.md](../MASTER_LEARNING_GUIDE.md).
+> Next: [Phase 1](PHASE_01_LLM_FUNDAMENTALS.md).
+
+No AI is built in this phase. It sets up the ground that every later module stands on.
+
+**Covers:** Python packages, virtual environments, `pyproject.toml`, lockfiles, uv, Git and pytest.
+They are taught together because each one only makes sense next to the others.
 
 ## What
 
@@ -42,8 +49,8 @@ without an error passes.
 ### Commands used to create this project
 
 ```bash
-mkdir ~/Desktop/intelligent-knowledge-assistant
-cd ~/Desktop/intelligent-knowledge-assistant
+mkdir ~/personal-projects/intelligent-knowledge-assistant
+cd ~/personal-projects/intelligent-knowledge-assistant
 git init -b main                         # start a Git repository on branch "main"
 uv init --package --python 3.12 \
         --no-readme --vcs none .         # create pyproject.toml, .python-version, src/ layout
@@ -78,12 +85,13 @@ Day-to-day commands:
 | `.venv/` | The virtual environment. Generated, **ignored by Git**. |
 | `.gitignore` | Files Git must not track: `.venv/`, caches, `.env`, local databases. |
 | `.env.example` | A committed template listing needed settings with **no values**. |
-| `.env` | (Not created yet.) Your real secrets, copied from the template. Ignored by Git. |
+| `.env` | Your real secrets, copied from the template. Ignored by Git. |
 | `README.md` | Entry point: what this is, status, how to run. |
 | `ROADMAP.md` | Planned work. Plans only. |
 | `PROGRESS.md` | What is actually finished. |
 | `ARCHITECTURE.md` | Current structure and intended direction. |
-| `docs/lessons/` | Teaching notes, one per milestone. |
+| `docs/lessons/` | Study guides, one per phase. |
+| `docs/MASTER_LEARNING_GUIDE.md` | The whole journey: all 23 concepts, the target architecture and how we work. |
 
 **Why `src/` layout?** With the package under `src/`, Python cannot import it by accident
 from the current folder. Tests only succeed if the package is properly installed, which
@@ -118,12 +126,46 @@ def test_package_imports():
    `__init__.py` and fails if it differs.
 
 **What this proves:** the package is installed and importable, and the environment is wired
-correctly. **What it does not prove:** that any AI, retrieval or model call works. There is
-none yet. A smoke test only checks that the thing switches on.
+correctly. **What it does not prove:** that any AI, retrieval or model call works. There was
+none in Phase 0. A smoke test only checks that the thing switches on.
+
+## Simple examples
+
+One small example per idea. Each command is safe to run from the project root.
+
+| Idea | Try this | What you should see |
+|---|---|---|
+| Package | `uv run python -c "import knowledge_assistant as k; print(k.__version__)"` | `0.1.0` |
+| Virtual environment | `uv run python -c "import sys; print(sys.prefix)"` | A path ending in `.venv` |
+| Wanted vs exact version | `grep pytest pyproject.toml`, then `uv tree` | `pytest>=8` (what we want), then one exact version (what we got) |
+| Lockfile is up to date | `uv lock --check` | It resolves with no error |
+| Git history | `git log --oneline` | One line per saved snapshot |
+| Ignore rules | `git check-ignore -v .env` | The `.gitignore` line that protects it |
+
+**What `uv add` does, from this project.** Phase 0 locked 7 packages. Running `uv add openai`
+in Phase 1 added one line to `pyproject.toml` (`openai>=3.76.1`) and took the lockfile to 22
+packages, because the OpenAI library needs other libraries. You asked for one, and the lockfile
+recorded all of them.
+
+### A real problem we hit: the package vanished
+
+The smoke test passed, then later failed with
+`ModuleNotFoundError: No module named 'knowledge_assistant'`, although no code had changed.
+
+- **How the install works.** uv installs our package by putting a small `.pth` file in `.venv`.
+  It contains the path to `src/`, and Python reads it at startup.
+- **What went wrong.** The project was first created in `~/Desktop`, which iCloud syncs. The
+  `.pth` file had picked up macOS's `hidden` flag, and Python skips hidden `.pth` files.
+- **How we found it.** `python -v` printed `Skipping hidden .pth file`.
+- **Fix.** `chflags -R nohidden .venv` worked until new packages were installed. Moving the
+  project to `~/personal-projects` and rebuilding `.venv` with `uv sync` ended it.
+- **Lessons.** A smoke test catches broken environments, not just broken code. A virtual
+  environment is disposable: delete it and run `uv sync`. Keep projects out of synced folders.
 
 ## Connect
 
-The same foundation carries each future capability. Nothing below is built yet.
+The same foundation carries each later capability. Of the rows below, only the OpenAI client
+exists so far ([Phase 1](PHASE_01_LLM_FUNDAMENTALS.md)). The rest is planned.
 
 | Future module | How the foundation supports it |
 |---|---|
@@ -133,7 +175,9 @@ The same foundation carries each future capability. Nothing below is built yet.
 | Evaluation | Evals are tests for AI behaviour. pytest already runs for plain tests, and an eval harness can sit beside it. |
 | Growth | New modules go in the package. New libraries go through `uv add`. Each change is a Git commit. |
 
-## Practice
+## Exercises
+
+### Explore
 
 1. **Navigate.** From the project root run `ls -la` and `find src tests -type f`. For each
    file, state its responsibility from the table above.
@@ -147,7 +191,21 @@ The same foundation carries each future capability. Nothing below is built yet.
 5. **Environment.** Run `uv run python -c "import sys; print(sys.executable)"` and confirm
    the path ends in `.venv/bin/python`.
 
+### Implement and test
+
+6. **Write a test.** In `tests/test_smoke.py`, add a function `test_version_has_three_parts`
+   that asserts `len(knowledge_assistant.__version__.split(".")) == 3`. Run `uv run pytest -v`
+   and confirm that one more test passes than before.
+7. **Prove that pytest finds tests by name.** Rename your function to
+   `version_has_three_parts` and run pytest again. What happens to the test count, and why is
+   that dangerous? Remove your function when you are done.
+8. **Rebuild the environment.** Run `rm -rf .venv`, then `uv sync`, then `uv run pytest`.
+   Which file made it possible to get the same versions back?
+
 ## Knowledge check
+
+Status: **pending**. Answers are not written here. Results are recorded in
+[PROGRESS.md](../../PROGRESS.md).
 
 1. What is the difference between `pyproject.toml` and `uv.lock`, and why keep both?
 2. Why does each project get its own virtual environment instead of sharing one Python?
