@@ -1,6 +1,6 @@
 # Phase 2: Semantic Search
 
-> **Status: built.** Not yet run with real embeddings. Knowledge check: **pending**.
+> **Status: built.** Not yet run with real embeddings.
 > Guide to the whole journey: [MASTER_LEARNING_GUIDE.md](../MASTER_LEARNING_GUIDE.md).
 > Previous: [Phase 1](PHASE_01_LLM_FUNDAMENTALS.md).
 
@@ -17,17 +17,18 @@ The comments in those files explain the code. This guide explains the ideas.
 ```mermaid
 flowchart LR
     subgraph INDEX["Once: index"]
-        P["15 passages"] --> E1["embed()"] --> S[("Store")]
+        P["18 chunks"] --> E1["embed()"] --> S[("Store")]
     end
     subgraph ASK["Every question"]
         Q["Question"] --> E2["embed()"] --> C["Compare with<br/>every vector"]
-        C --> M["Drop scores<br/>below 0.3"] --> R["Top 3 passages"]
+        C --> M["Drop scores<br/>below 0.3"] --> R["Top 3 chunks"]
     end
     S --> C
 ```
 
-**The sample data** is [`data/passages.txt`](../../data/passages.txt): 15 short, invented policies
-for an online shop, one per line. They are safe to send to OpenAI.
+**The sample data** is four short, invented documents for an online shop, in
+[`data/documents/`](../../data/documents). They are safe to send to OpenAI. Phase 3 splits them into 18
+**chunks**: short passages that are stored and found one at a time.
 
 ## 2.1 Embeddings
 
@@ -75,13 +76,12 @@ Storage that can find the vectors closest to a given one.
 
 ### Why
 
-Every search must compare the question with the stored vectors. For 15 passages, any method is
+Every search must compare the question with the stored vectors. For 18 chunks, any method is
 instant. For a million, the method matters.
 
 ### How
 
-We built the simple version first, then the real one. Both have the same two methods, `replace()` and
-`search()`, so the search code does not care which it gets.
+We built the simple version first, then the real one. Both have the same methods, so the search code does not care which it gets.
 
 | | `SQLiteStore` | `PostgresStore` with pgvector |
 |---|---|---|
@@ -102,7 +102,7 @@ Most of the SQLite time goes on turning JSON back into numbers.
 
 **HNSW** is an index that links each vector to its neighbours, so a search hops towards the answer
 instead of checking every row. The trade is speed for certainty: it is **approximate**, and can miss
-a true match. We do not use one in the application. Checking 15 rows is already instant and exact.
+a true match. We do not use one in the application. Checking 18 rows is already instant and exact.
 
 ## 2.3 Semantic search
 
@@ -112,7 +112,7 @@ Embed the question, find the closest stored passages, and return the best with t
 
 ### Why
 
-In Phase 3 the model will answer from whatever search finds. If the right passage is missing, no
+In Phase 3 the model answers from whatever search finds. If the right passage is missing, no
 prompt can fix the answer.
 
 ### How
@@ -122,12 +122,12 @@ prompt can fix the answer.
   for "Who will win the election?".
 
 0.3 is a starting guess, not a measured value. The `check` command exists to replace it with evidence:
-it asks 9 questions from [`data/questions.json`](../../data/questions.json), 7 with a known right
-answer and 2 that the passages cannot answer.
+it asks 12 questions from [`data/questions.json`](../../data/questions.json), 10 with a known right
+answer and 2 that the documents cannot answer. Its `score` column shows the best match for each.
 
 ## Run it
 
-These are small paid calls. The passages are about 280 tokens, far below one cent.
+These are small paid calls, far below one cent. Since Phase 3, a search also matches keywords.
 
 ```bash
 uv run --env-file .env python -m knowledge_assistant.search index
@@ -158,33 +158,5 @@ prove our code ranks correctly. They cannot prove that OpenAI's embeddings are g
 
 - **Builds on Phase 1.** Embedding is another OpenAI call, also billed by the token, with a limit of
   8,192 tokens per text.
-- **Leads to Phase 3.** RAG puts the passages found here into the prompt for `ask()`. Real documents
-  are long, so chunking comes first. Hybrid search then adds keywords, for exact terms such as an
-  order code.
-
-## Exercises
-
-1. Run `index`, then ask about a broken parcel without using any word from the passage.
-2. Run `check`. Look at the lowest score of a right answer and the highest score of an unanswerable
-   question. Is 0.3 between them? If not, change `MIN_SCORE`.
-3. Add a passage and a matching test question to the data files. Run `index`, then `check`.
-4. Switch to PostgreSQL and run `check` again. Do the scores change? Should they?
-5. In `tests/test_search.py`, work out by hand why `mixed passage` scores 0.7071.
-
-## Knowledge check
-
-Status: **pending**. Results are recorded in [PROGRESS.md](../../PROGRESS.md).
-
-1. Why can't you compare vectors from two different embedding models?
-2. Why does a score of 0.40 not mean "40% correct"?
-3. What does an approximate index such as HNSW give up in exchange for speed?
-4. What would go wrong without a minimum score?
-5. Why build the SQLite version if PostgreSQL is faster?
-
-## Revision notes
-
-- Embedding = text turned into a vector that captures meaning.
-- Cosine similarity = how closely two vectors point the same way. Use it to rank.
-- Same model for passages and questions, always.
-- Brute force is exact but slows with size. HNSW is fast but approximate.
-- A minimum score lets search say "nothing found". Choose it from evidence.
+- **Leads to Phase 3.** [RAG](PHASE_03_RAG.md) puts the chunks found here into the prompt for
+  `ask()`. Hybrid search adds keywords, for exact terms such as an error code.

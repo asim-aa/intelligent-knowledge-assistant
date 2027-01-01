@@ -101,6 +101,12 @@ def test_terminal_demo_shows_usage_and_warns_when_cut_off(fake_client, monkeypat
     assert "10 actual" in printed
 
 
+def test_ask_refuses_to_return_half_an_answer(fake_client, monkeypatch):
+    monkeypatch.setattr(fake_client, "status", "incomplete")
+    with pytest.raises(RuntimeError):
+        llm.ask("hi")
+
+
 def test_missing_api_key_raises_without_a_network_call(monkeypatch):
     # No fake here: the real client refuses to start without a key, before it
     # sends anything.

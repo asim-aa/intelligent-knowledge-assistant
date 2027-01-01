@@ -1,12 +1,11 @@
 # Roadmap
 
-> **This file is the plan, not the result.** In this application, 5 of the 23
-> curriculum concepts are **built** (Phases 1 and 2), and none is **completed** until its
-> knowledge check is passed. Order and scope are provisional and are revised at each review.
+> **This file is the plan, not the result.** In this application, 9 of the 23
+> curriculum concepts are **built** (Phases 1 to 3).
+> Order and scope are provisional and are revised at each review.
 
 What each concept means, and how we will learn and check it, is in the
-[Master Learning Guide](docs/MASTER_LEARNING_GUIDE.md). What is finished is in
-[PROGRESS.md](PROGRESS.md).
+[Master Learning Guide](docs/MASTER_LEARNING_GUIDE.md).
 
 ## Reading the tables
 
@@ -14,7 +13,7 @@ What each concept means, and how we will learn and check it, is in the
   `rag-from-scratch`. It is a reference only. It is not part of this application,
   and its code will be re-written here, not imported.
 - **This project** is the status inside `knowledge-assistant`. **Built** means
-  coded and tested, with the knowledge check still pending.
+  coded and tested.
 
 ## Phases
 
@@ -25,7 +24,7 @@ Each phase has one study guide in `docs/lessons/`, created when we reach the pha
 | 0 | Engineering foundations: uv, src layout, Git, pytest | [PHASE_00_ENGINEERING_FOUNDATIONS.md](docs/lessons/PHASE_00_ENGINEERING_FOUNDATIONS.md) | Built |
 | 1 | LLM fundamentals: LLM API, tokens, context windows | [PHASE_01_LLM_FUNDAMENTALS.md](docs/lessons/PHASE_01_LLM_FUNDAMENTALS.md) | Built |
 | 2 | Semantic search: embeddings, SQLite baseline, then PostgreSQL with pgvector | [PHASE_02_SEMANTIC_SEARCH.md](docs/lessons/PHASE_02_SEMANTIC_SEARCH.md) | Built |
-| 3 | RAG: chunking, RAG pipeline, hybrid search, reranking, FastAPI | `PHASE_03_RAG.md` | Planned |
+| 3 | RAG: chunking, RAG pipeline, hybrid search, reranking, FastAPI | [PHASE_03_RAG.md](docs/lessons/PHASE_03_RAG.md) | Built |
 | 4 | Database tools: structured outputs, function calling, safe Text-to-SQL | `PHASE_04_DATABASE_TOOLS.md` | Planned |
 | 5 | AI agents: loops, agents, workflows, LangGraph, LangChain, MCP, memory | `PHASE_05_AI_AGENTS.md` | Planned |
 | 6 | Evaluation: LLM evaluations, RAGAS, MLflow experiment tracking | `PHASE_06_EVALUATION.md` | Planned |
@@ -45,10 +44,10 @@ to a different phase number.
 | 3 | Embeddings | 2 | **Built** | Yes: OpenAI `text-embedding-3-small` stored per row (`vectorize_data.py`) |
 | 4 | Vector databases | 2 | **Built** | Partial: vectors as JSON in SQLite, no index. No pgvector |
 | 5 | Semantic search | 2 | **Built** | Yes: hand-written cosine, brute-force top-4 (`rag/chat.py`) |
-| 6 | Chunking | 3 | Planned | None: each task is a single short row |
-| 7 | RAG | 3 | Planned | Yes: retrieve, augment, generate behind `POST /chat` |
-| 8 | Hybrid search | 3 | Planned | Partial: SQL filters plus vector search, in the eval lab only |
-| 9 | Reranking | 3 | Planned | None |
+| 6 | Chunking | 3 | **Built** | None: each task is a single short row |
+| 7 | RAG | 3 | **Built** | Yes: retrieve, augment, generate behind `POST /chat` |
+| 8 | Hybrid search | 3 | **Built** | Partial: SQL filters plus vector search, in the eval lab only |
+| 9 | Reranking | 3 | **Built**, not used by default | None |
 | 10 | Loop engineering | 5 | Planned | Partial: bounded tool loop with a step limit (`orchestration.py`, `agentic`) |
 | 11 | Structured outputs | 4 | Planned | None |
 | 12 | Function calling | 4 | Planned | Partial: toy tools in agent and MCP demos, Ollama tool calls in the lab |
@@ -72,12 +71,12 @@ to a different phase number.
 | Topic | Phase | This project | Prior experience |
 |---|---|---|---|
 | Git | 0 | **In use** | Yes: history of small, described commits |
-| Pytest | 0 | **In use**: 26 tests | None in the old repo |
+| Pytest | 0 | **In use**: 72 tests | None in the old repo |
 | PostgreSQL | 2, 4 | **In use** (optional) for search. Analytics planned | Installed locally and running; not used by the old repo |
 | pgvector | 2 | **In use** (optional) | Installed locally; not used by the old repo |
 | Safe Text-to-SQL | 4 | Planned | None (the old eval lab used hand-written SQL filters) |
 | MLflow | 6, 7 | Planned | Tracing and eval-score logging in the old repo |
-| FastAPI | 3 | Planned | Yes: `POST /chat` with validation and 503 mapping |
+| FastAPI | 3 | **In use** | Yes: `POST /chat` with validation and 503 mapping |
 | Docker | 8 | Planned | None. Installed locally, daemon not running |
 | GitHub Actions | 8 | Planned | None |
 | Deployment | 8 | Planned | None |

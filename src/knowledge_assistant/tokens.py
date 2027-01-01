@@ -42,7 +42,10 @@ def cost(input_tokens: int, output_tokens: int = 0) -> float:
 
 
 def check_budget(prompt: str) -> None:
-    """Raise ValueError if the prompt is over our input limit."""
+    """Raise ValueError if the prompt is blank or over our input limit."""
+    # strip() removes spaces, so "   " counts as empty.
+    if not prompt.strip():
+        raise ValueError("question must not be empty")
     count = count_tokens(prompt)
     # A clear error is better than quietly cutting text: the part we cut could be
     # the part that mattered.

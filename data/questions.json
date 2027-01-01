@@ -5,7 +5,10 @@
   {"question": "When will I get my money back?", "expected": "Refund timing"},
   {"question": "I moved house, where do I tell you?", "expected": "Changing your address"},
   {"question": "Do you post to France?", "expected": "International shipping"},
-  {"question": "What is the fastest way to get my order?", "expected": "Express delivery"},
+  {"question": "What is the fastest way to get my order?", "expected": "Standard and express delivery"},
+  {"question": "What does E47 mean?", "expected": "Error codes"},
+  {"question": "How long is the K-310 guarantee?", "expected": "Warranty"},
+  {"question": "My kettle has become loud and slow", "expected": "Removing limescale"},
   {"question": "Who will win the election?", "expected": null},
   {"question": "How do I bake sourdough bread?", "expected": null}
 ]

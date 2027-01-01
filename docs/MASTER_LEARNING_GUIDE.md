@@ -4,8 +4,7 @@ A visual textbook of the 23 AI engineering concepts behind this project: what ea
 exists, how it works inside, and how it connects to the rest.
 
 **How to use it.** Read the concepts in order: each builds on the ones before. The phase guides in
-[`docs/lessons/`](lessons/) are the practical companion, with commands and exercises.
-[PROGRESS.md](../PROGRESS.md) records what is really finished.
+[`docs/lessons/`](lessons/) are the practical companion, with commands and code pointers.
 
 ## Contents
 
@@ -42,14 +41,12 @@ exists, how it works inside, and how it connects to the rest.
 
 | | Done | Planned |
 |---|---|---|
-| **Application** | `ask()` answers a question, with token limits and cost. `search` finds passages by meaning. Both run from the terminal | Everything else in this guide |
-| **Phases** | Phases 0, 1 and 2 built | Phases 3 to 8 |
-| **The 23 concepts** | 1 to 5 built, knowledge checks pending | 6 to 23 |
-| **Engineering** | Git, uv, pytest with 26 tests, PostgreSQL with pgvector (optional) | Text-to-SQL, MLflow, FastAPI, Docker, GitHub Actions, deployment |
-| **Knowledge checks** | None yet | Phase 0 (5 questions), Phase 1 (9) and Phase 2 (5) are pending |
+| **Application** | Answers questions from sample documents, with sources. Runs from the terminal or over HTTP | Everything else in this guide |
+| **Phases** | Phases 0 to 3 built | Phases 4 to 8 |
+| **The 23 concepts** | 1 to 9 built | 10 to 23 |
+| **Engineering** | Git, uv, pytest with 72 tests, FastAPI, PostgreSQL with pgvector (optional) | Text-to-SQL, MLflow, Docker, GitHub Actions, deployment |
 
-A concept counts as **completed** only when its code is built, its tests pass, and you have passed
-its knowledge check. Phases 1 and 2 are tested with fake model responses. Their current code has not
+Phases 1 to 3 are tested with fake model responses. Their current code has not
 yet been run against the real API.
 
 Each concept below starts with its status. **Planned** means no code exists here, however detailed
@@ -93,7 +90,7 @@ results from this project.
 
 ### 1. Tokens
 
-*Phase 1 · **Built**, knowledge check pending · Code: [`tokens.py`](../src/knowledge_assistant/tokens.py) ·
+*Phase 1 · **Built** · Code: [`tokens.py`](../src/knowledge_assistant/tokens.py) ·
 Practice: [Phase 1 guide, 1.2](lessons/PHASE_01_LLM_FUNDAMENTALS.md#12-tokens)*
 
 #### What: definition
@@ -183,12 +180,7 @@ answer, are billed as output even though you do not see them.
   gives the real count after. Our count is an estimate because the tokenizer library does not list
   rules for our current model.
 
-#### Remember: revision
-
-- Token = a piece of text with an ID. Tokens are not words.
-- Tokenizing is deterministic code. Choosing the next token is prediction.
-- You pay for input, output and hidden reasoning.
-- Rare words, codes and many non-English texts use more tokens.
+#### Remember
 
 **Analogy:** building bricks. Common shapes come ready-made, and unusual ones are assembled from
 small bricks. *(Limit: bricks do not have probabilities.)*
@@ -199,14 +191,9 @@ small bricks. *(Limit: bricks do not have probabilities.)*
 | "Token IDs carry meaning" | They are list positions. ID 553 is not "similar" to ID 554 |
 | "Models read letters" | They read tokens, which is why spelling and letter-counting can trip them up |
 
-**Check yourself**
-
-1. Why does an order code cost more tokens than a common word of the same length?
-2. Which parts of the first diagram would give the same result every time, and which might not?
-
 ### 2. Context windows
 
-*Phase 1 · **Built**, knowledge check pending · Code: `check_budget()` in
+*Phase 1 · **Built** · Code: `check_budget()` in
 [`tokens.py`](../src/knowledge_assistant/tokens.py) ·
 Practice: [Phase 1 guide, 1.3](lessons/PHASE_01_LLM_FUNDAMENTALS.md#13-context-windows)*
 
@@ -294,14 +281,9 @@ treat this as something to test, not a fixed law.
 - **Enables:** [chunking](#6-chunking), [RAG](#7-rag) and [agent memory](#18-agent-memory). All three
   exist because we cannot, or should not, send everything.
 - **In our application:** `check_budget()` refuses an oversized question before any money is spent.
-  From Phase 3, it will also decide how many passages fit.
+  In Phase 3 the same limit applies to the whole prompt, sources included.
 
-#### Remember: revision
-
-- Window = input + reasoning + output, for **one** request.
-- Fitting is not the same as being useful.
-- Reserve space for the answer.
-- Context is temporary. Memory must be stored somewhere else.
+#### Remember
 
 **Analogy:** a desk. You can only work with the papers on it, and someone clears it after every task.
 *(Limit: a person remembers yesterday's papers. A model does not.)*
@@ -312,11 +294,6 @@ treat this as something to test, not a fixed law.
 | "A million-token window makes search unnecessary" | Every call would pay for all of it, and focus can suffer |
 | "The window is only for input" | Output and hidden reasoning use it too |
 
-**Check yourself**
-
-1. A 5,000-token prompt works, but the answer stops mid-sentence. What would you check first?
-2. Why does a chat get more expensive per message as it goes on?
-
 ---
 
 ## Phase 2: Semantic search
@@ -325,7 +302,7 @@ treat this as something to test, not a fixed law.
 
 ### 3. Embeddings
 
-*Phase 2 · **Built**, knowledge check pending · Code:
+*Phase 2 · **Built** · Code:
 [`embeddings.py`](../src/knowledge_assistant/embeddings.py) ·
 Practice: [Phase 2 guide, 2.1](lessons/PHASE_02_SEMANTIC_SEARCH.md#21-embeddings)*
 
@@ -411,12 +388,7 @@ The question lands nearest to "Damaged item". That is semantic search in one pic
 - **In our application:** `embed()` turns passages and questions into vectors, using the same model
   for both.
 
-#### Remember: revision
-
-- Embedding = meaning as a vector. Token ID = position in a list.
-- Compare vectors only if they came from the **same model**.
-- Changing the model means embedding everything again.
-- Similar means *related*, not *true* and not *the same*.
+#### Remember
 
 **Analogy:** a map. Places with similar meanings are near each other. *(Limit: a map has two
 dimensions you can name. This has 1,536 that you cannot.)*
@@ -427,14 +399,9 @@ dimensions you can name. This has 1,536 that you cannot.)*
 | "Embeddings are the LLM's memory" | They are data you store. The LLM never sees the vectors, only the text you retrieve with them |
 | "More dimensions is always better" | It costs storage and speed. Measure whether it helps |
 
-**Check yourself**
-
-1. Why can two sentences with opposite meanings have a high similarity?
-2. You switch embedding models but keep the old vectors. What goes wrong?
-
 ### 4. Vector databases
 
-*Phase 2 · **Built**, knowledge check pending · Code: [`store.py`](../src/knowledge_assistant/store.py) ·
+*Phase 2 · **Built** · Code: [`store.py`](../src/knowledge_assistant/store.py) ·
 Practice: [Phase 2 guide, 2.2](lessons/PHASE_02_SEMANTIC_SEARCH.md#22-vector-databases)*
 
 #### What: definition
@@ -529,14 +496,9 @@ in Python, not from the search method.
 - **Enables:** [semantic search](#5-semantic-search), [hybrid search](#8-hybrid-search) and long-term
   [agent memory](#18-agent-memory).
 - **In our application:** `SQLiteStore` and `PostgresStore` offer the same two methods, so the rest of
-  the code does not care which is used. With 15 passages we use no index: exact is already instant.
+  the code does not care which is used. With 18 chunks we use no index: exact is already instant.
 
-#### Remember: revision
-
-- It answers "what is nearest?", not "what is equal?".
-- Exact search is always right. An index trades a little recall for a lot of speed.
-- Store the text and metadata beside the vector. The vector cannot be turned back into the text.
-- Measure recall by comparing the index with exact search.
+#### Remember
 
 **Analogy:** asking for directions. You go to the right city, then the district, then the street,
 without checking every house. *(Limit: directions lead to one address. This can miss the best one.)*
@@ -547,14 +509,9 @@ without checking every house. *(Limit: directions lead to one address. This can 
 | "The database creates the embeddings" | Usually your code calls the embedding model. Some products bundle that step |
 | "Adding an index only changes speed" | An approximate index can also change the results |
 
-**Check yourself**
-
-1. When would you deliberately choose *not* to add an HNSW index?
-2. How would you find out how many correct results your index is missing?
-
 ### 5. Semantic search
 
-*Phase 2 · **Built**, knowledge check pending · Code: [`search.py`](../src/knowledge_assistant/search.py) ·
+*Phase 2 · **Built** · Code: [`search.py`](../src/knowledge_assistant/search.py) ·
 Practice: [Phase 2 guide, 2.3](lessons/PHASE_02_SEMANTIC_SEARCH.md#23-semantic-search)*
 
 #### What: definition
@@ -617,12 +574,7 @@ choose which mistake is worse: missing an answer, or returning a wrong one.
 - **In our application:** `search()` returns up to three passages scoring at least 0.3. That 0.3 is a
   starting guess until the `check` command is run with real embeddings.
 
-#### Remember: revision
-
-- Semantic search **ranks**. It does not **answer**.
-- A score is a relative closeness, not a percentage of correctness.
-- Always allow "nothing found".
-- If retrieval misses the passage, no prompt can recover it.
+#### Remember
 
 **Analogy:** a librarian who understands what you mean, and hands you the closest books. *(Limit: this
 librarian has not checked whether the books are right.)*
@@ -633,11 +585,6 @@ librarian has not checked whether the books are right.)*
 | "It replaces keyword search" | It is weaker on exact terms. The two are often combined |
 | "The top result is the answer" | It is the most similar passage, which may be outdated or wrong |
 
-**Check yourself**
-
-1. Give one question where keyword search would beat semantic search, and say why.
-2. Every unrelated question returns three passages. Which step is missing?
-
 ---
 ## Phase 3: RAG
 
@@ -645,7 +592,8 @@ librarian has not checked whether the books are right.)*
 
 ### 6. Chunking
 
-*Phase 3 · **Planned***
+*Phase 3 · **Built** · Code: [`chunking.py`](../src/knowledge_assistant/chunking.py) ·
+[Phase 3 guide](lessons/PHASE_03_RAG.md)*
 
 #### What: definition
 
@@ -662,8 +610,8 @@ its own.**
   well. The document may also exceed the embedding model's input limit.
 - **Without it:** vague search results, and prompts full of irrelevant pages.
 - **When to use it:** any document longer than a few paragraphs.
-- **When not to:** texts that are already short and self-contained. Our 15 sample policies are one
-  chunk each, so Phase 2 needs no chunking.
+- **When not to:** texts that are already short and self-contained. A one-line policy
+  is already one chunk.
 
 #### How: technical workings
 
@@ -723,15 +671,10 @@ A useful fix for small chunks is to keep the document title and heading inside e
 - **Builds on:** [tokens](#1-tokens), [context windows](#2-context-windows) and
   [embeddings](#3-embeddings).
 - **Enables:** [RAG](#7-rag). Chunk quality sets the ceiling for everything after it.
-- **In our application:** planned as plain Python that splits by heading and paragraph under a token
-  limit, and keeps the source of every chunk so that answers can cite it.
+- **In our application:** plain Python splits at headings, then between sentences if a section is over
+  120 tokens, with one sentence of overlap. Every chunk keeps its title, heading and source.
 
-#### Remember: revision
-
-- A good chunk makes sense when read alone.
-- Follow the document's structure before using a fixed size.
-- Overlap protects boundaries, and costs storage and duplicate results.
-- There is no best size. Test a few on your own questions.
+#### Remember
 
 **Analogy:** index cards for a textbook. One idea per card, with the page number on it. *(Limit: a
 person writing cards rewrites the idea. Chunking only cuts.)*
@@ -742,14 +685,10 @@ person writing cards rewrites the idea. Chunking only cuts.)*
 | "Overlap fixes bad splitting" | It only softens boundaries |
 | "Big context windows remove chunking" | Chunks are also the unit of search and of citation |
 
-**Check yourself**
-
-1. A chunk reads "This does not apply to them." What went wrong, and how would you prevent it?
-2. How many chunks do 2,000 tokens make with size 500 and overlap 100?
-
 ### 7. RAG
 
-*Phase 3 · **Planned***
+*Phase 3 · **Built** · Code: [`rag.py`](../src/knowledge_assistant/rag.py), [`api.py`](../src/knowledge_assistant/api.py) ·
+[Phase 3 guide](lessons/PHASE_03_RAG.md)*
 
 #### What: definition
 
@@ -842,15 +781,10 @@ flowchart TD
 - **Builds on:** everything in Phases 1 and 2, plus [chunking](#6-chunking).
 - **Enables:** an agent tool ([13](#13-ai-agents)) and the thing that [RAGAS](#20-ragas) measures.
   [Hybrid search](#8-hybrid-search) and [reranking](#9-reranking) improve its retrieval half.
-- **In our application:** Phase 3 joins two parts that already exist, `search()` and `ask()`, adds
-  sources and an honest "not found", and serves the result over HTTP with FastAPI.
+- **In our application:** `rag.py` joins search and `ask()`, and returns only sources that exist. If
+  search finds nothing, the model is not called. FastAPI serves it over HTTP.
 
-#### Remember: revision
-
-- Retrieve, augment, generate.
-- RAG reduces made-up answers. It does not remove them.
-- Retrieval quality limits answer quality.
-- Test the two halves separately.
+#### Remember
 
 **Analogy:** an open-book exam. *(Limit: a student can tell when they have opened the wrong book. A
 model often answers anyway.)*
@@ -861,15 +795,10 @@ model often answers anyway.)*
 | "RAG stops hallucination" | The model can misread, ignore or go beyond the sources |
 | "A citation proves the answer" | The cited passage may not support the claim. Check it |
 
-**Check yourself**
-
-1. The right chunk was in the prompt, yet the answer was wrong. Which half failed, and what would you
-   try?
-2. Why does "How many orders were late?" suit SQL better than RAG?
-
 ### 8. Hybrid search
 
-*Phase 3 · **Planned***
+*Phase 3 · **Built** · Code: `hybrid_search()` in [`search.py`](../src/knowledge_assistant/search.py) ·
+[Phase 3 guide](lessons/PHASE_03_RAG.md)*
 
 #### What: definition
 
@@ -939,15 +868,10 @@ the candidates and does not rank them.
 
 - **Builds on:** [semantic search](#5-semantic-search) and [vector databases](#4-vector-databases).
 - **Enables:** a better candidate list for [reranking](#9-reranking) and [RAG](#7-rag).
-- **In our application:** planned with PostgreSQL, which can do full-text search and vectors in the
-  same database, merged with RRF.
+- **In our application:** both stores do keyword search themselves: SQLite with BM25, PostgreSQL with
+  `ts_rank`. Our code merges that ranking with the semantic one, using RRF.
 
-#### Remember: revision
-
-- Keywords for exact terms, vectors for meaning.
-- Merge by rank, not by raw score.
-- Hybrid improves **which** candidates are found.
-- Prove the gain on your own questions.
+#### Remember
 
 **Analogy:** asking two experts for a shortlist, one literal and one intuitive, and favouring names on
 both lists. *(Limit: RRF never asks why an expert chose a name.)*
@@ -958,14 +882,10 @@ both lists. *(Limit: RRF never asks why an expert chose a name.)*
 | "Hybrid search and reranking are the same" | Hybrid merges lists without reading the text again. Reranking reads each candidate |
 | "Vectors made keyword search obsolete" | Exact terms are still its strength |
 
-**Check yourself**
-
-1. Why does RRF ignore the original scores?
-2. Write one question for our shop that only keyword search would answer well.
-
 ### 9. Reranking
 
-*Phase 3 · **Planned***
+*Phase 3 · **Built** · Code: `rerank()` in [`search.py`](../src/knowledge_assistant/search.py) ·
+[Phase 3 guide](lessons/PHASE_03_RAG.md)*
 
 #### What: definition
 
@@ -1033,15 +953,10 @@ there, and a slower request) and *how many to keep* (limited by the token budget
 - **Builds on:** [semantic](#5-semantic-search) or [hybrid](#8-hybrid-search) search, which supplies
   candidates.
 - **Enables:** a cleaner context for [RAG](#7-rag).
-- **In our application:** planned as an experiment. We keep it only if
-  [evaluation](#19-llm-evaluations) shows a gain that is worth the delay. The model is not chosen yet.
+- **In our application:** built with the LLM as the reranker, and not used by default, because it
+  adds a paid call to every question. The `check` command compares results with and without it.
 
-#### Remember: revision
-
-- Retrieve many, rerank, keep few.
-- Reranking improves **order**. It cannot find what retrieval missed.
-- Bi-encoders are fast. Cross-encoders are careful.
-- Every candidate adds time.
+#### Remember
 
 **Analogy:** hiring. A quick scan of every CV, then interviews for a shortlist. *(Limit: interviewers
 compare candidates. A cross-encoder scores each one separately.)*
@@ -1051,11 +966,6 @@ compare candidates. A cross-encoder scores each one separately.)*
 | "Reranking fixes poor retrieval" | Only poor *ordering*. Check first that the right passage is in the candidates |
 | "Use the best model on everything" | Scoring every passage per question would be far too slow |
 | "A high rerank score means true" | It means relevant to the question |
-
-**Check yourself**
-
-1. The right passage is at position 200 and you rerank 50. What will reranking do?
-2. Why can passage embeddings be prepared in advance, but cross-encoder scores cannot?
 
 ---
 
@@ -1137,12 +1047,7 @@ flowchart TD
 - **In our application:** planned with Pydantic (a Python library that describes and checks data
   shapes) to classify questions and to return an answer with its sources.
 
-#### Remember: revision
-
-- Schema = shape. Validation = checking.
-- **Valid is not the same as correct.**
-- Handle refusals and cut-off replies.
-- Give the model a way to say "unknown", or it will invent a value.
+#### Remember
 
 **Analogy:** a form instead of a letter. Every box is filled in the right format. *(Limit: a form does
 not stop someone writing the wrong date.)*
@@ -1152,11 +1057,6 @@ not stop someone writing the wrong date.)*
 | "Schema-valid means accurate" | `"order_id": "ORD-99999"` can be perfectly valid and not exist |
 | "JSON mode and structured outputs are the same" | JSON mode guarantees JSON, not *your* fields |
 | "It removes the need for error handling" | Refusals, cut-offs and wrong values remain |
-
-**Check yourself**
-
-1. Give a reply that fits its schema and is still wrong.
-2. Why should a schema with a `category` field include an option such as `other`?
 
 ### 12. Function calling
 
@@ -1236,12 +1136,7 @@ it have a bug.
 - **Enables:** [loops](#10-loop-engineering), [agents](#13-ai-agents) and [MCP](#17-mcp).
 - **In our application:** planned as two tools, document search and safe SQL.
 
-#### Remember: revision
-
-- The model proposes. Your code decides and executes.
-- Treat arguments as untrusted input, like a web form.
-- Write clear tool descriptions, and offer few tools.
-- Return useful errors, so the model can correct itself.
+#### Remember
 
 **Analogy:** a customer ordering at a counter. They ask, and the kitchen decides and cooks. *(Limit:
 the model may order something that is not on the menu.)*
@@ -1251,11 +1146,6 @@ the model may order something that is not on the menu.)*
 | "The model ran the query" | Your code ran it |
 | "Correct SQL syntax means a correct answer" | It may count the wrong thing. Show the query |
 | "The prompt says read-only, so it is safe" | Only database permissions make it read-only |
-
-**Check yourself**
-
-1. Which steps in the sequence diagram could give a wrong result even if your code has no bugs?
-2. Why is a read-only database account safer than checking the SQL text?
 
 ---
 ## Phase 5: AI agents
@@ -1343,12 +1233,7 @@ you sure?", because it does not share the model's blind spots.
 - **In our application:** planned as a small hand-written loop, tested with a fake model, before any
   framework is used.
 
-#### Remember: revision
-
-- Act, observe, check, then continue or stop.
-- The limit lives in code, not in the prompt.
-- Prefer checks that code can perform.
-- Stopping with an honest "not finished" is a valid result.
+#### Remember
 
 **Analogy:** a thermostat. It measures, acts and measures again. *(Limit: a thermostat's action is
 fixed. Here a model chooses it, and may choose badly.)*
@@ -1358,11 +1243,6 @@ fixed. Here a model chooses it, and may choose badly.)*
 | "More iterations give better answers" | Without new information, it repeats or drifts |
 | "The model will know when to stop" | It may stop too early or never. Code decides |
 | "Frameworks set safe limits for you" | LangChain's `create_agent` allows 9,999 steps by default. Set your own |
-
-**Check yourself**
-
-1. Name three ways a loop should be able to stop, and what each prevents.
-2. Why is a failing test better feedback than "please try again"?
 
 ### 13. AI agents
 
@@ -1438,12 +1318,7 @@ flowchart LR
 - **In our application:** planned with two tools, document search and safe SQL. We build it by hand
   first, then compare it with a framework version.
 
-#### Remember: revision
-
-- An agent chooses its path. A workflow follows one.
-- Autonomy is a cost, so add it only when it pays.
-- The tools you give it define the damage it can do.
-- Judge the path as well as the final answer.
+#### Remember
 
 **Analogy:** a new assistant with a goal, a few permissions and a manager who sets limits. *(Limit: an
 agent has no understanding of consequences, and no responsibility.)*
@@ -1453,11 +1328,6 @@ agent has no understanding of consequences, and no responsibility.)*
 | "An agent is a smarter model" | It is a system around the same model |
 | "Its written reasoning shows how it decided" | That text is generated too, and may not match the real cause |
 | "Agents are the goal" | A simpler design that passes the evaluation is better engineering |
-
-**Check yourself**
-
-1. Your task always runs the same three steps. Agent or workflow? Why?
-2. Which part of an agent would you change first to reduce the harm it could do?
 
 ### 14. Agentic workflows
 
@@ -1546,12 +1416,7 @@ The model can pick the wrong label, but it cannot invent a fifth path.
 - **Enables:** [LangGraph](#15-langgraph), which expresses workflows as graphs.
 - **In our application:** this router is the planned front door for every question.
 
-#### Remember: revision
-
-- Code owns the path. The model owns the judgement calls.
-- Give the model small decisions with few options.
-- Each path can be tested separately.
-- Choose the least freedom that solves the task.
+#### Remember
 
 **Analogy:** a hospital triage desk. The departments are fixed, and a judgement sends you to one.
 *(Limit: a nurse can notice an unusual case and improvise. This router cannot.)*
@@ -1561,11 +1426,6 @@ The model can pick the wrong label, but it cannot invent a fifth path.
 | "A workflow with an LLM is an agent" | Not under this definition, if code decides the path |
 | "Workflows are a beginner's version of agents" | They are often the better production choice |
 | "Routing is always right" | It is a model decision, so measure it on labelled questions |
-
-**Check yourself**
-
-1. Which box in the router could be wrong even when every line of code is correct?
-2. Turn "read an email, find the order, draft a reply" into a workflow. Where is a model needed?
 
 ### 15. LangGraph
 
@@ -1665,12 +1525,7 @@ again from its beginning, so a step such as "send email" must be safe to repeat.
 - **In our application:** planned as a rebuild of our hand-written workflow, which must pass the same
   tests. That shows what the graph adds.
 
-#### Remember: revision
-
-- State, nodes, edges.
-- Nodes do work. Edges decide order.
-- A checkpointer allows pause, resume and recovery.
-- It organizes the process. It does not improve the model.
+#### Remember
 
 **Analogy:** a board game. Squares are nodes, arrows are edges, and your scorecard is the state.
 *(Limit: a graph can run several squares at once.)*
@@ -1680,11 +1535,6 @@ again from its beginning, so a step such as "send email" must be safe to repeat.
 | "LangGraph is only for agents" | It runs fixed workflows too |
 | "You need LangChain to use it" | It works on its own |
 | "The graph is always acyclic" | Cycles are allowed. That is how loops work |
-
-**Check yourself**
-
-1. What is the difference between a node and a conditional edge?
-2. Why is it risky to put "charge the card" and "ask for approval" in the same node?
 
 ### 16. LangChain
 
@@ -1759,12 +1609,7 @@ answer. **Middleware** adds your own code before or after those steps.
 - **In our application:** planned as a comparison. We rebuild our agent with it, run both on the same
   questions, and keep only what earns its place.
 
-#### Remember: revision
-
-- LangChain = parts and a ready-made agent. LangGraph = the runtime under it.
-- A framework saves typing, not thinking.
-- Build it by hand once, so you know what is hidden.
-- Set your own step limit.
+#### Remember
 
 **Analogy:** a kitchen kit. Faster than building cabinets, but you live with its measurements. *(Limit:
 you can replace single parts more easily than in a real kitchen.)*
@@ -1774,11 +1619,6 @@ you can replace single parts more easily than in a real kitchen.)*
 | "LangChain is an AI model" | It calls models made by others |
 | "You need it to build RAG or agents" | Both can be written in plain Python |
 | "LangGraph replaced LangChain" | They are layers that work together |
-
-**Check yourself**
-
-1. Which of our hand-written parts would `create_agent` replace, and what would you lose sight of?
-2. When would you choose LangGraph directly?
 
 ### 17. MCP
 
@@ -1867,12 +1707,7 @@ They stack: a model's *function call* can travel through *MCP* to a server that 
 - **In our application:** planned as a local server that offers document search and safe SQL, with the
   same safety rules inside the server.
 
-#### Remember: revision
-
-- Host contains clients. Each client talks to one server.
-- MCP standardizes the connection, not the quality or safety of a tool.
-- The model still only *requests*.
-- Treat a server you did not write as untrusted code.
+#### Remember
 
 **Analogy:** a USB port. One standard plug, many devices. *(Limit: plugging something in does not make
 it safe.)*
@@ -1882,11 +1717,6 @@ it safe.)*
 | "MCP replaces APIs" | Servers usually wrap existing APIs |
 | "MCP replaces function calling" | It carries the calls that function calling produces |
 | "MCP makes tools secure" | The specification asks hosts to get user consent, and says the protocol cannot enforce it |
-
-**Check yourself**
-
-1. In the second diagram, who decides whether the tool may run?
-2. You have one application and one tool. What would MCP add?
 
 ### 18. Agent memory
 
@@ -1973,12 +1803,7 @@ data across threads.
 - **In our application:** planned as recent messages first, then summaries, then long-term facts that you
   can view and delete.
 
-#### Remember: revision
-
-- The application remembers. The model does not.
-- Memory only helps once it is back in the context.
-- Forgetting is a feature.
-- Keep each user's memory separate.
+#### Remember
 
 **Analogy:** a doctor's notes. Read before each visit, because the doctor will not recall every patient.
 *(Limit: a doctor notices when the notes look wrong.)*
@@ -1988,11 +1813,6 @@ data across threads.
 | "The model learns from our chats" | Its weights do not change. Text is stored and sent again |
 | "A bigger window is memory" | It is a bigger desk, still cleared every time |
 | "Save everything, just in case" | It adds cost, noise and privacy risk, and old facts become wrong |
-
-**Check yourself**
-
-1. A user says "forget my address". What must your application do, and what does the model do?
-2. When would a summary be worse than trimming?
 
 ---
 ## Phase 6: Evaluation
@@ -2085,12 +1905,7 @@ memorization. Hold some questions back, exactly as in machine learning.
 - **In our application:** the 9-question `check` command from Phase 2 is a first, small retrieval eval.
   Phase 6 grows it, scores answers too, and records runs in MLflow.
 
-#### Remember: revision
-
-- Dataset + metric + baseline.
-- Code checks first, model judges second, humans to calibrate.
-- Measure retrieval and generation separately.
-- Every real failure becomes a new test case.
+#### Remember
 
 **Analogy:** a driving test. Set situations, a scoring sheet and a pass mark. *(Limit: passing proves
 only what the route covered.)*
@@ -2100,11 +1915,6 @@ only what the route covered.)*
 | "A top benchmark model will be best for us" | Benchmarks do not contain your documents or users |
 | "The judge model is objective" | It has known biases. Calibrate it |
 | "Evals are for launch day" | They matter most when something changes |
-
-**Check yourself**
-
-1. Why is 5 out of 5 weak evidence, and what would make it stronger?
-2. Pick a judge for each: "is the total right?", "is the tone friendly?", "is this legally safe?"
 
 ### 20. RAGAS
 
@@ -2193,12 +2003,7 @@ use a model as judge, so scores vary a little between runs and cost money.
 - **In our application:** planned as a few metrics on our own dataset, compared with your grading before
   we rely on them.
 
-#### Remember: revision
-
-- Recall and precision judge retrieval. Faithfulness and relevancy judge generation.
-- Faithful means supported by the context, not true.
-- The scores are estimates made by a model.
-- Use them to compare versions, not as absolute grades.
+#### Remember
 
 **Analogy:** a marker who checks an essay against its cited sources. *(Limit: the marker is also a
 model, and does not check whether the sources are right.)*
@@ -2208,11 +2013,6 @@ model, and does not check whether the sources are right.)*
 | "Faithfulness 1.0 means correct" | It means the context supports it |
 | "Relevancy measures accuracy" | An answer can be on topic and wrong |
 | "0.8 is a good score" | Only meaningful against your own baseline |
-
-**Check yourself**
-
-1. Recall is 0.9 and faithfulness is 0.4. Which half do you fix?
-2. Describe a wrong answer that scores 1.0 for faithfulness.
 
 ---
 
@@ -2306,12 +2106,7 @@ Put hard controls on anything that must never happen.
 - **In our application:** two small pieces exist, the input token limit and "nothing found" below a
   minimum score. Everything else here is planned, including read-only SQL.
 
-#### Remember: revision
-
-- A prompt is a request. A permission is a control.
-- Treat retrieved text and tool results as untrusted.
-- Assume the model can be fooled, and limit what that can cause.
-- Also count harmless requests blocked by mistake.
+#### Remember
 
 **Analogy:** airport security. Several layers, each catching something different. *(Limit: attackers can
 rephrase text endlessly, so the filters are never complete.)*
@@ -2321,11 +2116,6 @@ rephrase text endlessly, so the filters are never complete.)*
 | "A strong system prompt stops injection" | It lowers the odds. There is no known complete fix |
 | "RAG makes the app safer" | It adds a new way in: the documents |
 | "Guardrails make the model reliable" | They limit harm. Accuracy needs better retrieval, prompts and evals |
-
-**Check yourself**
-
-1. Which control in the injection example would still work if the model were completely fooled?
-2. Why should you measure how often guardrails block harmless questions?
 
 ### 22. LLM observability
 
@@ -2424,12 +2214,7 @@ traces and is compatible with it.
 - **In our application:** planned with MLflow tracing. Today only the token usage of each call is
   printed.
 
-#### Remember: revision
-
-- Metrics say *that* something is wrong. Traces show *where*.
-- Record the inputs of each step, not only the final answer.
-- Never record secrets.
-- A trace explains. It does not score.
+#### Remember
 
 **Analogy:** a flight recorder plus the cockpit dials. *(Limit: it records what each step did, not what
 the model "thought".)*
@@ -2439,11 +2224,6 @@ the model "thought".)*
 | "Observability is evaluation" | One shows what happened. The other judges how good it was |
 | "Logs are enough" | Logs without a shared request ID cannot be joined into one story |
 | "Status 200 means it worked" | The answer can still be wrong |
-
-**Check yourself**
-
-1. Answers became slower this week. Which signal do you open first, and which second?
-2. A user reports a wrong answer. What must the trace contain for you to explain it?
 
 ---
 
@@ -2537,12 +2317,7 @@ flowchart TD
 - **In our application:** Git, a lockfile and automated tests exist. Docker, GitHub Actions, an eval
   gate and hosting are planned.
 
-#### Remember: revision
-
-- Version prompts, models, data and settings, not only code.
-- No release without an evaluation.
-- Know how to roll back before you release.
-- Watch quality and cost, not only uptime.
+#### Remember
 
 **Analogy:** running a restaurant, not cooking one meal. *(Limit: a recipe stays the same. A hosted model
 can change underneath you.)*
@@ -2553,17 +2328,12 @@ can change underneath you.)*
 | "Tests pass, so it is safe to release" | Unit tests do not measure answer quality |
 | "Once released, it is finished" | Documents, users and models keep changing |
 
-**Check yourself**
-
-1. List the steps you would take to move safely to a new model.
-2. Answers got worse, but nobody changed the code. Name three possible causes.
-
 ---
 ## Everything together: one question, end to end
 
-> **Illustrative.** This is the *finished* design. Today only parts of it exist: the model call, token
-> limits, and semantic search. The database, its numbers and the timings below are invented. The policy
-> text is real sample data from [`data/passages.txt`](../data/passages.txt).
+> **Illustrative.** This is the *finished* design. Today the documents half exists: hybrid search and
+> an answer with sources. The database, its numbers and the timings below are invented. The policy
+> text is based on the sample document [`returns.md`](../data/documents/returns.md).
 
 **The question:** *"How many items were returned late in November, and what do those customers get?"*
 
@@ -2663,10 +2433,10 @@ problems is what traces and evals are for.
 | 3 | Embeddings | Turns the question and passages into vectors | Built |
 | 4 | Vector databases | Stores vectors and finds the nearest | Built |
 | 5 | Semantic search | Matches "what do they get?" with the policy by meaning | Built |
-| 6 | Chunking | Makes "Late returns" a separate passage that can be found | Planned |
-| 7 | RAG | Grounds the policy half of the answer | Planned |
-| 8 | Hybrid search | Adds exact word matches such as "returned late" | Planned |
-| 9 | Reranking | Puts "Late returns" above the general "Returns" passage | Planned |
+| 6 | Chunking | Makes "Late returns" a separate passage that can be found | Built |
+| 7 | RAG | Grounds the policy half of the answer | Built |
+| 8 | Hybrid search | Adds exact word matches such as "returned late" | Built |
+| 9 | Reranking | Puts "Late returns" above the general "Returns" passage | Built, off by default |
 | 10 | Loop engineering | Allows one retry of a failed query, then stops | Planned |
 | 11 | Structured outputs | Gives a readable route label and response | Planned |
 | 12 | Function calling | Lets the model request the SQL and search tools | Planned |
@@ -2692,6 +2462,7 @@ flowchart TB
 
     subgraph SERVICE["Application service"]
         API["FastAPI<br/>Phase 3"]
+        RAG["rag.py: answer()<br/>Phase 3"]
         GIN["Input guardrails<br/>Phase 7"]
         AGENT["Agent loop<br/>LangChain and LangGraph<br/>Phase 5"]
         MEM["Agent memory<br/>Phase 5"]
@@ -2704,7 +2475,7 @@ flowchart TB
         CHUNK["Chunking<br/>Phase 3"]
         EMB["Embeddings<br/>Phase 2"]
         VDB[("Vector store<br/>SQLite, then pgvector<br/>Phase 2")]
-        SEARCH["Semantic search, Phase 2<br/>(hybrid and reranking<br/>planned for Phase 3)"]
+        SEARCH["Hybrid search<br/>Phases 2 and 3"]
     end
 
     subgraph ANALYTICS["Analytics: structured data"]
@@ -2720,21 +2491,22 @@ flowchart TB
         OPS["LLMOps: Docker,<br/>GitHub Actions, deployment<br/>Phase 8"]
     end
 
-    U ==>|"works today"| LLM
-    U ==>|"works today"| SEARCH
-    U -.-> API
+    U ==>|"works today"| API
+    API ==> RAG
+    RAG ==>|"prompt"| LLM
+    RAG ==>|"question"| SEARCH
     API -.-> GIN
     GIN -.-> AGENT
     AGENT <-.-> MEM
     AGENT <-.->|"prompt, decision"| LLM
-    AGENT -.->|"document question"| SEARCH
+    AGENT -.->|"document question"| RAG
     AGENT -.->|"data question"| SQLTOOL
     AGENT -.->|"other tools"| MCP
     AGENT -.->|"draft answer"| GOUT
     GOUT -.->|"answer and sources"| U
 
-    DOCS -.-> CHUNK
-    CHUNK -.-> EMB
+    DOCS ==> CHUNK
+    CHUNK ==> EMB
     EMB ==> VDB
     SEARCH ==> VDB
     SQLTOOL -.-> PG
@@ -2745,8 +2517,8 @@ flowchart TB
 
     classDef built fill:#d5f0dc,stroke:#2e7d4f,stroke-width:3px,color:#12351f
     classDef planned fill:#f2f2f2,stroke:#8a8a8a,stroke-dasharray:5 4,color:#333333
-    class U,LLM,EMB,VDB,SEARCH built
-    class API,GIN,AGENT,MEM,GOUT,DOCS,CHUNK,SQLTOOL,PG,MCP,EVAL,OBS,OPS planned
+    class U,API,RAG,LLM,DOCS,CHUNK,EMB,VDB,SEARCH built
+    class GIN,AGENT,MEM,GOUT,SQLTOOL,PG,MCP,EVAL,OBS,OPS planned
 ```
 
 **Reading it.** There are two routes to an answer. The **knowledge** route finds relevant
@@ -2806,8 +2578,8 @@ flowchart TB
     C22 -.->|new test cases| C19
     classDef built fill:#d5f0dc,stroke:#2e7d4f,stroke-width:3px,color:#12351f
     classDef planned fill:#f2f2f2,stroke:#8a8a8a,stroke-dasharray:5 4,color:#333333
-    class C1,C2,C3,C4,C5 built
-    class C6,C7,C8,C9,C10,C11,C12,C13,C14,C15,C16,C17,C18,C19,C20,C21,C22,C23 planned
+    class C1,C2,C3,C4,C5,C6,C7,C8,C9 built
+    class C10,C11,C12,C13,C14,C15,C16,C17,C18,C19,C20,C21,C22,C23 planned
 ```
 
 ### Distinctions worth memorizing
@@ -2878,7 +2650,7 @@ Each phase leaves a working application that can do one more thing.
 | 0 Engineering foundations | [`PHASE_00`](lessons/PHASE_00_ENGINEERING_FOUNDATIONS.md) | Git, uv, pytest | Install and test itself reliably | **Built** |
 | 1 LLM fundamentals | [`PHASE_01`](lessons/PHASE_01_LLM_FUNDAMENTALS.md) | LLM API, 1 Tokens, 2 Context windows | Answer from the model's general knowledge, and know the size and cost of each call | **Built** |
 | 2 Semantic search | [`PHASE_02`](lessons/PHASE_02_SEMANTIC_SEARCH.md) | 3 Embeddings, 4 Vector databases, 5 Semantic search | Find text by meaning | **Built** |
-| 3 RAG | `PHASE_03_RAG.md` | 6 Chunking, 7 RAG, 8 Hybrid search, 9 Reranking | Answer from your documents, with sources, over HTTP | Planned |
+| 3 RAG | [`PHASE_03`](lessons/PHASE_03_RAG.md) | 6 Chunking, 7 RAG, 8 Hybrid search, 9 Reranking | Answer from your documents, with sources, over HTTP | **Built** |
 | 4 Database tools | `PHASE_04_DATABASE_TOOLS.md` | 11 Structured outputs, 12 Function calling | Answer number questions with safe SQL | Planned |
 | 5 AI agents | `PHASE_05_AI_AGENTS.md` | 10 Loop engineering, 13 AI agents, 14 Agentic workflows, 15 LangGraph, 16 LangChain, 17 MCP, 18 Agent memory | Choose its own steps, combine sources and remember the conversation | Planned |
 | 6 Evaluation | `PHASE_06_EVALUATION.md` | 19 LLM evaluations, 20 RAGAS | Prove how good its answers are | Planned |
@@ -2894,7 +2666,7 @@ examples.
 
 ## How we learn each concept
 
-**What → Why → How → Connect → Implement → Test → Review**
+**What → Why → How → Connect → Implement → Test**
 
 | Step | The question it answers | What it produces |
 |---|---|---|
@@ -2904,7 +2676,6 @@ examples.
 | **Connect** | Where does it fit in our application? | Links to the concepts before and after |
 | **Implement** | Can we build the smallest useful version? | Working code in `src/` |
 | **Test** | How do we know it works? | Automated tests, and a real run |
-| **Review** | Do *you* understand it? | Knowledge check answered, result in `PROGRESS.md` |
 
 Three working rules:
 
@@ -2918,7 +2689,7 @@ Three working rules:
 | | ChatGPT: planner and tutor | Claude Code: builder | You: owner and engineer |
 |---|---|---|---|
 | **Plans** | Curriculum, scope and lesson goals | Points out conflicts and risks | Approves scope and order |
-| **Builds** | Drafts the task instructions | Writes code, tests and docs in the repository | Does the exercises, and writes some of the code |
+| **Builds** | Drafts the task instructions | Writes code, tests and docs in the repository | Writes some of the code |
 | **Checks** | Asks questions and explains again | Runs tests and reports real results | Runs the application, reads the code, questions both assistants |
 | **Decides** | No | No | **Yes**: commits, pushes, spending, and moving on |
 | **Does not** | See the repository unless you share it | Commit, push or make paid calls without approval | Paste API keys into either assistant |
@@ -2927,7 +2698,7 @@ An assistant saying "it works" is a claim. A test result or a run you saw yourse
 
 ## How we verify each concept in code
 
-The knowledge checks test your *understanding*. This table is about the *implementation*. Technology
+Technology
 choices for planned concepts may change when we reach them.
 
 | # | Concept | Technologies | How we know the code works |
@@ -2936,11 +2707,11 @@ choices for planned concepts may change when we reach them.
 | 2 | Context windows | tiktoken, API output limit | **Built.** Tests cover a prompt below, at and above the limit |
 | 3 | Embeddings | OpenAI `text-embedding-3-small`, plain Python, SQLite | **Built.** Tests use vectors worked out by hand. Still to do: one real run |
 | 4 | Vector databases | SQLite, then PostgreSQL with pgvector | **Built.** Both stores pass the same tests, and timings are recorded |
-| 5 | Semantic search | Plain Python, then pgvector | **Built.** Tests cover order, limit and "nothing found". Still to do: run the 9 questions for real |
-| 6 | Chunking | Plain Python, tiktoken | No text is lost, limits hold, and every chunk knows its source |
-| 7 | RAG | Our search and `ask()`, FastAPI | Pipeline tests with a fake model, API tests, and a question the documents cannot answer |
-| 8 | Hybrid search | PostgreSQL full-text search, pgvector | Questions that each method fails alone. All three methods compared on one set |
-| 9 | Reranking | A cross-encoder or an LLM | Ranking quality and response time, before and after |
+| 5 | Semantic search | Plain Python, then pgvector | **Built.** Tests cover order, limit and "nothing found". Still to do: run the test questions for real |
+| 6 | Chunking | Plain Python, tiktoken | **Built.** Tests check that no text is lost, limits hold, and every chunk names its source |
+| 7 | RAG | Our search and `ask()`, FastAPI | **Built.** Pipeline and API tests with a fake model, including a question with no answer. Still to do: read real answers |
+| 8 | Hybrid search | SQLite FTS5 or PostgreSQL full-text search, RRF | **Built.** Tests cover an exact code that semantic search misses. Still to do: compare the methods for real |
+| 9 | Reranking | The LLM, in one prompt | **Built.** Tests cover bad replies. Still to do: measure whether it helps |
 | 10 | Loop engineering | Plain Python | With a fake model, it stops on success, at the limit and after repeated errors |
 | 11 | Structured outputs | Pydantic, OpenAI structured outputs | A good reply, a refusal and a cut-off reply |
 | 12 | Function calling | OpenAI function calling, Pydantic, PostgreSQL | Valid calls, unknown tools, bad arguments, and a list of dangerous queries that must all be blocked |
@@ -2965,7 +2736,7 @@ These are not among the 23 concepts, but the application needs them.
 | **Git** | Version history for files | Undo mistakes, and see what changed and why | 0 | **In use** |
 | **Pytest** | Runs automated tests | Catch broken code in seconds, for free | 0 | **In use** |
 | **PostgreSQL** | A full database server | Holds vectors, keyword search and analytics data in one place | 2, then 4 | **In use** (optional) for search |
-| **FastAPI** | Python library for web APIs | Lets other programs use the assistant | 3 | Planned |
+| **FastAPI** | Python library for web APIs | Lets other programs use the assistant | 3 | **In use** |
 | **Safe Text-to-SQL** | Turns a question into a checked, read-only query | Exact answers to "how many" questions, which RAG does badly | 4 | Planned |
 | **MLflow** | Records experiments and traces | Compare versions, and see inside a request | 6, then 7 | Planned |
 | **Docker** | Packages an application with everything it needs | Runs the same on your laptop and on a server | 8 | Planned |
@@ -3001,9 +2772,9 @@ brings those four habits together in one application.
 
 | Decision | Needed by | Current thinking |
 |---|---|---|
-| Which real documents and dataset to use | Phase 3 | Phase 2 uses 15 invented shop policies. Real ones must be safe to send to OpenAI |
+| Which real documents and dataset to use | Phase 4 | Phase 3 uses four invented shop documents. Real ones must be safe to send to OpenAI |
 | When to add Ollama as a second model provider | After the OpenAI version works | Agreed for later, with no phase fixed |
-| Which reranker to use | Phase 3 | Decide from measurements |
+| Whether to use the reranker | After a real `check` run | Built, but off until it shows a gain |
 | Where to deploy | Phase 8 | Not chosen |
 
 **Already decided:** OpenAI first, SQLite with a full comparison before pgvector, and

@@ -26,10 +26,7 @@ def send(question: str, model: str | None = None) -> Response:
     The model is the `model` argument, else the OPENAI_MODEL environment
     variable, else DEFAULT_MODEL. The API key is read from OPENAI_API_KEY.
     """
-    # Stop before spending money. strip() removes spaces, so "   " counts as empty.
-    if not question.strip():
-        raise ValueError("question must not be empty")
-    # Also stop if the question is too long. This raises ValueError too.
+    # Stop before spending money: raises ValueError if the question is blank or too long.
     check_budget(question)
 
     # `or` takes the first value that is not empty: argument, environment, default.
@@ -51,7 +48,11 @@ def send(question: str, model: str | None = None) -> Response:
 
 def ask(question: str, model: str | None = None) -> str:
     """Send `question` to an OpenAI model and return only the generated text."""
-    return send(question, model).output_text
+    response = send(question, model)
+    # Other code uses this text, so half an answer must not look like a whole one.
+    if response.status == "incomplete":
+        raise RuntimeError("the answer was cut off at the output limit")
+    return response.output_text
 
 
 def main() -> None:
