@@ -5,6 +5,7 @@ exists, how it works inside, and how it connects to the rest.
 
 **How to use it.** Read the concepts in order: each builds on the ones before. The phase guides in
 [`docs/lessons/`](lessons/) are the practical companion, with commands and code pointers.
+To look up one word, use the [Glossary](GLOSSARY.md).
 
 ## Contents
 

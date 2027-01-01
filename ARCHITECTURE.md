@@ -20,6 +20,7 @@ intelligent-knowledge-assistant/
 ├── tests/                    72 free tests, no network calls to OpenAI
 ├── benchmarks/               times both stores on made-up vectors
 ├── docs/MASTER_LEARNING_GUIDE.md   the whole journey and target architecture
+├── docs/GLOSSARY.md         every term, A to Z
 ├── docs/lessons/PHASE_XX_*.md      one study guide per phase
 └── pyproject.toml, uv.lock, .python-version
 ```

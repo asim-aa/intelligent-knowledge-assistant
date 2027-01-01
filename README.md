@@ -63,6 +63,7 @@ project, the target architecture and all 23 concepts.
 
 | Document | What it tells you |
 |---|---|
+| [Glossary](docs/GLOSSARY.md) | Every term in a sentence or two, A to Z |
 | [ROADMAP.md](ROADMAP.md) | What is planned, and in which phase |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is organised now, and where it is heading |
 | [Phase 0 study guide](docs/lessons/PHASE_00_ENGINEERING_FOUNDATIONS.md) | Packages, environments, uv, Git, pytest |
