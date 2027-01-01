@@ -1,6 +1,6 @@
 # Phase 1: LLM Fundamentals
 
-> **Status: built.** Knowledge checks: **pending**.
+> **Status: built.**
 > Guide to the whole journey: [MASTER_LEARNING_GUIDE.md](../MASTER_LEARNING_GUIDE.md).
 > Previous: [Phase 0](PHASE_00_ENGINEERING_FOUNDATIONS.md). Next: [Phase 2](PHASE_02_SEMANTIC_SEARCH.md).
 
@@ -141,50 +141,6 @@ Your wording may differ, because the model generates a new answer each time.
 | 5 AI agents | Repeats the call in a loop until the task is done |
 | 6 Evaluation | Measures how often the answers are right |
 
-### Exercises
-
-#### Try it
-
-1. Copy the template and add your key (do this yourself; never paste the key anywhere):
-   ```bash
-   cp .env.example .env      # then edit .env and set OPENAI_API_KEY=
-   ```
-2. Ask a question (this is one small paid call):
-   ```bash
-   uv run --env-file .env python -m knowledge_assistant.llm "In one sentence, what is an API key?"
-   ```
-3. Ask the same thing twice. Are the answers identical? Why might they differ?
-4. Add `OPENAI_MODEL=<another model name>` to `.env` and repeat. Did the answer change?
-5. Run `uv run pytest -v`, then change `"Paris"` in the fake to `"Rome"`. Which tests fail,
-   and why do they still need no key? Change it back.
-
-#### Implement and test
-
-6. **Test a blank setting.** Add a test that sets `OPENAI_MODEL` to an empty string with
-   `monkeypatch.setenv` and checks that `llm.DEFAULT_MODEL` is used. Which word in the
-   model-selection line makes it pass?
-7. **Add a rule, test first.** Write a test that expects `ValueError` for a question longer than
-   2,000 characters, and that no call was made. Run it and watch it fail. Then add the check to
-   `send()` and watch it pass. Undo both edits afterwards: this is practice, not a project decision.
-
-### Knowledge check
-
-Status: **pending**. Answers are not written here. Results are recorded in
-[PROGRESS.md](../../PROGRESS.md).
-
-1. Where does inference happen, and why does your code never contain the model itself?
-2. Why is the API key read from the environment instead of written in `llm.py`?
-3. Why do the tests use a fake client, and what can they not tell you about the real service?
-
-### Revision notes
-
-- An LLM API = send a prompt over HTTPS, receive generated text. The model runs remotely.
-- Prompt = input text. Inference = the model generating from it. Calls are stateless.
-- The API key is a billing secret: keep it in `.env`, out of code and Git.
-- Model order of choice: argument, then `OPENAI_MODEL`, then `DEFAULT_MODEL`.
-- `OpenAI()` reads the key itself; create it inside the function, not at import.
-- Mock the client in tests: free, fast and repeatable, but they do not prove the real API works.
-
 ## 1.2 Tokens
 
 ### What
@@ -246,30 +202,6 @@ output.
 Tokens are the unit for everything that follows: the context budget (1.3), the size of a document
 chunk (Phase 3), and the cost of an agent that calls the model many times (Phase 5).
 
-### Exercises
-
-1. Free: see how text splits. Try your name, some code and another language.
-   ```bash
-   uv run python -m knowledge_assistant.tokens "What is SQL?"
-   ```
-2. One small paid call: run the `ask` demo from 1.1. How far is the estimate from the actual count?
-3. Work out the cost of 1,000 calls that each use 2,000 input and 300 output tokens. Check your
-   answer with the `cost()` function.
-
-### Knowledge check
-
-Status: **pending**.
-
-1. Why can a short sentence have more tokens than words?
-2. Why do we estimate tokens before a call if the API reports the exact number afterwards?
-3. A one-word answer was billed for 200 output tokens. What probably happened?
-
-### Revision notes
-
-- Token = a piece of text with a number. Rare words and codes split into many.
-- You pay for input and output. Output costs more, and includes hidden reasoning.
-- `tiktoken` estimates before. `usage` tells the truth after.
-
 ## 1.3 Context windows
 
 ### What
@@ -320,23 +252,3 @@ cheaper, and gives the model less to get lost in. Finding those pages is Phase 2
 
 We cannot, or should not, send everything. That is why search (Phase 2), chunking and RAG (Phase 3)
 and agent memory (Phase 5) exist.
-
-### Exercises
-
-1. Set `MAX_INPUT_TOKENS` to `3` and ask a question. Was anything sent? Change it back.
-2. Set `MAX_OUTPUT_TOKENS` to `16` and ask for a long story (one small paid call). What do you see?
-   Change it back.
-
-### Knowledge check
-
-Status: **pending**.
-
-1. Why does a huge context window not remove the need for search?
-2. Why does our code raise an error instead of cutting a long prompt down to size?
-3. What shares the context window besides your question?
-
-### Revision notes
-
-- Context window = input + reasoning + output, in tokens, for one call.
-- Fitting is not the same as being a good idea: cost and focus matter too.
-- Check the input before sending. Check the status after.

@@ -1,6 +1,6 @@
 # Phase 0: Engineering Foundations
 
-> **Status: built.** Knowledge check: **pending**.
+> **Status: built.**
 > Guide to the whole journey: [MASTER_LEARNING_GUIDE.md](../MASTER_LEARNING_GUIDE.md).
 > Next: [Phase 1](PHASE_01_LLM_FUNDAMENTALS.md).
 
@@ -88,7 +88,6 @@ Day-to-day commands:
 | `.env` | Your real secrets, copied from the template. Ignored by Git. |
 | `README.md` | Entry point: what this is, status, how to run. |
 | `ROADMAP.md` | Planned work. Plans only. |
-| `PROGRESS.md` | What is actually finished. |
 | `ARCHITECTURE.md` | Current structure and intended direction. |
 | `docs/lessons/` | Study guides, one per phase. |
 | `docs/MASTER_LEARNING_GUIDE.md` | The whole journey: all 23 concepts, the target architecture and how we work. |
@@ -163,51 +162,3 @@ so far. The rest is planned.
 | Agents | Tools are plain functions in modules, testable one at a time. |
 | Evaluation | Evals are tests for AI behaviour. pytest already runs for plain tests, and an eval harness can sit beside it. |
 | Growth | New modules go in the package. New libraries go through `uv add`. Each change is a Git commit. |
-
-## Exercises
-
-### Explore
-
-1. **Navigate.** From the project root run `ls -la` and `find src tests -type f`. For each
-   file, state its responsibility from the table above.
-2. **Git status.** Run `git status`. Which files are listed as untracked? Is `.venv/` among
-   them? Then run `git check-ignore -v .venv .env` and read the matching rule.
-3. **Dependencies.** Open `pyproject.toml` and find the runtime dependencies (the
-   `dependencies` list) and the dev dependencies (`[dependency-groups]`). Then run
-   `uv tree` to see which libraries pytest brings in.
-4. **Run pytest.** Run `uv run pytest -v`. Then temporarily change `"0.1.0"` in the test to
-   `"9.9.9"`, run it again and read the failure message. Change it back.
-5. **Environment.** Run `uv run python -c "import sys; print(sys.executable)"` and confirm
-   the path ends in `.venv/bin/python`.
-
-### Implement and test
-
-6. **Write a test.** In `tests/test_smoke.py`, add a function `test_version_has_three_parts`
-   that asserts `len(knowledge_assistant.__version__.split(".")) == 3`. Run `uv run pytest -v`
-   and confirm that one more test passes than before.
-7. **Prove that pytest finds tests by name.** Rename your function to
-   `version_has_three_parts` and run pytest again. What happens to the test count, and why is
-   that dangerous? Remove your function when you are done.
-8. **Rebuild the environment.** Run `rm -rf .venv`, then `uv sync`, then `uv run pytest`.
-   Which file made it possible to get the same versions back?
-
-## Knowledge check
-
-Status: **pending**. Answers are not written here. Results are recorded in
-[PROGRESS.md](../../PROGRESS.md).
-
-1. What is the difference between `pyproject.toml` and `uv.lock`, and why keep both?
-2. Why does each project get its own virtual environment instead of sharing one Python?
-3. What does the `src/` layout prevent, and how does it make tests more honest?
-4. Why is `.env.example` committed while `.env` is ignored?
-5. The smoke test passes. Name two things it does not tell you about the application.
-
-## Revision notes
-
-- **Package** = importable folder with `__init__.py`. **Venv** = private Python plus libraries.
-- `pyproject.toml` = what you want. `uv.lock` = exactly what you got. Commit both.
-- `uv sync` builds the environment, `uv add` changes dependencies, `uv run` runs inside it.
-- `src/` layout stops accidental imports from the working folder.
-- Git tracks history. `.gitignore` keeps `.venv/`, caches and `.env` out of it.
-- pytest runs `test_*` functions. A smoke test checks importability, not behaviour.
-- Foundation first, so every later AI module is reproducible, isolated and testable.
